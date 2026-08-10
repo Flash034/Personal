@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Eisenhower Matrix Tracker</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1f2430;
+    --text-muted: #6b7280;
+    --border: #e2e5eb;
+    --accent: #4338ca;
+
+    --q-do-first: #e53935;
+    --q-do-first-bg: #fdecea;
+    --q-schedule: #1e88e5;
+    --q-schedule-bg: #e8f2fd;
+    --q-delegate: #f9a825;
+    --q-delegate-bg: #fff6e0;
+    --q-eliminate: #6b7280;
+    --q-eliminate-bg: #eceef1;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  header h1 .gear {
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: var(--surface);
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .toolbar input[type="text"] {
+    flex: 1 1 180px;
+    min-width: 120px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .toolbar select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--surface);
+  }
+  .toolbar label.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.small {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .btn.icon {
+    padding: 4px 7px;
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  #syncStatus {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 4px 16px 0;
+  }
+  #setupBanner {
+    background: #fff8e1;
+    border-bottom: 1px solid #f0d98a;
+    padding: 10px 16px;
+    font-size: 13px;
+    display: none;
+  }
+  #setupBanner a, #setupBanner button {
+    margin-left: 6px;
+  }
+
+  main {
+    padding: 12px;
+  }
+
+  .matrix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 720px) {
+    .matrix { grid-template-columns: 1fr; }
+  }
+
+  .quadrant {
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 160px;
+    display: flex;
+    flex-direction: column;
+  }
+  .quadrant.do-first { background: var(--q-do-first-bg); }
+  .quadrant.schedule { background: var(--q-schedule-bg); }
+  .quadrant.delegate { background: var(--q-delegate-bg); }
+  .quadrant.eliminate { background: var(--q-eliminate-bg); }
+
+  .quadrant-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .quadrant-header .title {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .quadrant.do-first .title { color: var(--q-do-first); }
+  .quadrant.schedule .title { color: var(--q-schedule); }
+  .quadrant.delegate .title { color: var(--q-delegate); }
+  .quadrant.eliminate .title { color: var(--q-eliminate); }
+  .quadrant-header .subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .quadrant-header .count {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 8px;
+    border-left: 5px solid transparent;
+    padding: 8px 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .card.q-do-first { border-left-color: var(--q-do-first); }
+  .card.q-schedule { border-left-color: var(--q-schedule); }
+  .card.q-delegate { border-left-color: var(--q-delegate); }
+  .card.q-eliminate { border-left-color: var(--q-eliminate); }
+  .card.done { opacity: 0.55; }
+
+  .card-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .card-row input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .card-title {
+    flex: 1;
+    font-size: 14px;
+    word-break: break-word;
+  }
+  .card.done .card-title { text-decoration: line-through; }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    margin-left: 24px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+  .badge.overdue { color: #c62828; border-color: #f0b8b8; background: #fdecea; }
+
+  .card-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .subtasks {
+    margin-left: 24px;
+    margin-top: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-left: 2px dashed var(--border);
+    padding-left: 8px;
+  }
+  .subtasks .card { padding: 6px 8px; }
+  .subtasks .card-title { font-size: 13px; }
+
+  .expand-toggle {
+    font-size: 11px;
+    color: var(--accent);
+    cursor: pointer;
+    margin-left: 24px;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  .empty-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 8px 2px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 18px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 {
+    margin: 0 0 14px 0;
+    font-size: 16px;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .field input[type="text"],
+  .field input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .toggle-row {
+    display: flex;
+    gap: 10px;
+  }
+  .toggle-btn {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 13px;
+    user-select: none;
+  }
+  .toggle-btn.active-urgent { background: var(--q-do-first); color: white; border-color: var(--q-do-first); }
+  .toggle-btn.active-important { background: var(--q-schedule); color: white; border-color: var(--q-schedule); }
+
+  .quadrant-preview {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .quadrant-preview.q-do-first { background: var(--q-do-first-bg); color: var(--q-do-first); }
+  .quadrant-preview.q-schedule { background: var(--q-schedule-bg); color: var(--q-schedule); }
+  .quadrant-preview.q-delegate { background: var(--q-delegate-bg); color: var(--q-delegate); }
+  .quadrant-preview.q-eliminate { background: var(--q-eliminate-bg); color: var(--q-eliminate); }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2430;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+    z-index: 200;
+    max-width: 90vw;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    Eisenhower Matrix Tracker
+    <span class="gear" id="settingsBtn" title="Settings">&#9881;</span>
+  </h1>
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search tasks..." />
+    <select id="urgencyFilter">
+      <option value="all">Urgency: All</option>
+      <option value="urgent">Urgent only</option>
+      <option value="notUrgent">Not Urgent only</option>
+    </select>
+    <select id="importanceFilter">
+      <option value="all">Importance: All</option>
+      <option value="important">Important only</option>
+      <option value="notImportant">Not Important only</option>
+    </select>
+    <label class="checkbox"><input type="checkbox" id="showCompleted" /> Show completed</label>
+    <button class="btn" id="newTaskBtn">+ New Task</button>
+    <button class="btn secondary" id="refreshBtn">Refresh</button>
+  </div>
+</header>
+
+<div id="setupBanner">
+  No Google Sheet backend connected yet. Click the &#9881; settings icon above and paste your Apps Script Web App URL (see SETUP.md).
+</div>
+<div id="syncStatus"></div>
+
+<main>
+  <div class="matrix">
+    <div class="quadrant do-first" data-quadrant="q-do-first">
+      <div class="quadrant-header">
+        <div>
+          <div class="title">Do First</div>
+          <div class="subtitle">Urgent &amp; Important</div>
+        </div>
+        <div class="count"></div>
+      </div>
+      <div class="card-list"></div>
+    </div>
+    <div class="quadrant schedule" data-quadrant="q-schedule">
+      <div class="quadrant-header">
+        <div>
+          <div class="title">Schedule</div>
+          <div class="subtitle">Not Urgent &amp; Important</div>
+        </div>
+        <div class="count"></div>
+      </div>
+      <div class="card-list"></div>
+    </div>
+    <div class="quadrant delegate" data-quadrant="q-delegate">
+      <div class="quadrant-header">
+        <div>
+          <div class="title">Delegate</div>
+          <div class="subtitle">Urgent &amp; Not Important</div>
+        </div>
+        <div class="count"></div>
+      </div>
+      <div class="card-list"></div>
+    </div>
+    <div class="quadrant eliminate" data-quadrant="q-eliminate">
+      <div class="quadrant-header">
+        <div>
+          <div class="title">Eliminate</div>
+          <div class="subtitle">Not Urgent &amp; Not Important</div>
+        </div>
+        <div class="count"></div>
+      </div>
+      <div class="card-list"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Task edit/create modal -->
+<div class="modal-overlay" id="taskModalOverlay">
+  <div class="modal">
+    <h2 id="taskModalTitle">New Task</h2>
+    <input type="hidden" id="taskId" />
+    <input type="hidden" id="taskParentId" />
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="taskTitle" placeholder="What needs to be done?" />
+    </div>
+    <div class="field">
+      <label>Tags</label>
+      <div class="toggle-row">
+        <div class="toggle-btn" id="urgentToggle" data-active="false">Urgent</div>
+        <div class="toggle-btn" id="importantToggle" data-active="false">Important</div>
+      </div>
+      <div class="quadrant-preview" id="quadrantPreview">Eliminate</div>
+    </div>
+    <div class="field">
+      <label>Target Date</label>
+      <input type="date" id="taskDate" />
+    </div>
+    <div class="field">
+      <label class="checkbox"><input type="checkbox" id="taskDone" /> Mark as done</label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelTaskBtn">Cancel</button>
+      <button class="btn" id="saveTaskBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="settingsModalOverlay">
+  <div class="modal">
+    <h2>Settings</h2>
+    <div class="field">
+      <label>Google Apps Script Web App URL</label>
+      <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" id="closeSettingsBtn">Close</button>
+      <button class="btn" id="saveSettingsBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LS_API_URL_KEY = "eisenhower_api_url";
+  var state = {
+    tasks: [],
+    apiUrl: localStorage.getItem(LS_API_URL_KEY) || "",
+    editing: { id: "", parentId: "", urgent: false, important: false }
+  };
+
+  // ---------- API ----------
+
+  function apiList() {
+    if (!state.apiUrl) return Promise.resolve({ tasks: [] });
+    return fetch(state.apiUrl + "?action=list")
+      .then(function (r) { return r.json(); })
+      .then(function (data) { return data; });
+  }
+
+  function apiSend(payload) {
+    return fetch(state.apiUrl, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function apiCreate(task) { return apiSend({ action: "create", task: task }); }
+  function apiUpdate(task) { return apiSend({ action: "update", task: task }); }
+  function apiDelete(id) { return apiSend({ action: "delete", id: id }); }
+
+  // ---------- Helpers ----------
+
+  function uid() {
+    return "tmp-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+
+  function quadrantKey(urgent, important) {
+    if (urgent && important) return "q-do-first";
+    if (!urgent && important) return "q-schedule";
+    if (urgent && !important) return "q-delegate";
+    return "q-eliminate";
+  }
+
+  function quadrantLabel(key) {
+    return { "q-do-first": "Do First", "q-schedule": "Schedule", "q-delegate": "Delegate", "q-eliminate": "Eliminate" }[key];
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.style.display = "none"; }, 3500);
+  }
+
+  function setSyncStatus(msg) {
+    document.getElementById("syncStatus").textContent = msg;
+  }
+
+  function subtasksOf(id) {
+    return state.tasks.filter(function (t) { return t.parentId === id; });
+  }
+
+  function topLevelTasks() {
+    return state.tasks.filter(function (t) { return !t.parentId; });
+  }
+
+  function matchesFilters(task) {
+    var search = document.getElementById("searchInput").value.trim().toLowerCase();
+    var urgencyFilter = document.getElementById("urgencyFilter").value;
+    var importanceFilter = document.getElementById("importanceFilter").value;
+    var showCompleted = document.getElementById("showCompleted").checked;
+
+    if (!showCompleted && task.done) return false;
+    if (urgencyFilter === "urgent" && !task.urgent) return false;
+    if (urgencyFilter === "notUrgent" && task.urgent) return false;
+    if (importanceFilter === "important" && !task.important) return false;
+    if (importanceFilter === "notImportant" && task.important) return false;
+    if (search && task.title.toLowerCase().indexOf(search) === -1) return false;
+    return true;
+  }
+
+  function isOverdue(task) {
+    if (!task.targetDate || task.done) return false;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var d = new Date(task.targetDate + "T00:00:00");
+    return d < today;
+  }
+
+  // ---------- Rendering ----------
+
+  function render() {
+    var quadrants = { "q-do-first": [], "q-schedule": [], "q-delegate": [], "q-eliminate": [] };
+
+    topLevelTasks().forEach(function (task) {
+      var subs = subtasksOf(task.id);
+      var selfMatch = matchesFilters(task);
+      var matchingSubs = subs.filter(matchesFilters);
+      var visible = selfMatch || matchingSubs.length > 0;
+      if (!visible) return;
+      var key = quadrantKey(task.urgent, task.important);
+      quadrants[key].push({
+        task: task,
+        subs: selfMatch ? subs : matchingSubs
+      });
+    });
+
+    Object.keys(quadrants).forEach(function (key) {
+      var container = document.querySelector('.quadrant[data-quadrant="' + key + '"]');
+      var list = container.querySelector(".card-list");
+      var countEl = container.querySelector(".count");
+      list.innerHTML = "";
+      countEl.textContent = quadrants[key].length ? quadrants[key].length + " task(s)" : "";
+      if (!quadrants[key].length) {
+        var hint = document.createElement("div");
+        hint.className = "empty-hint";
+        hint.textContent = "No tasks here.";
+        list.appendChild(hint);
+        return;
+      }
+      quadrants[key].forEach(function (entry) {
+        list.appendChild(renderCard(entry.task, entry.subs, key));
+      });
+    });
+  }
+
+  function renderCard(task, subs, quadrantKeyForTask) {
+    var card = document.createElement("div");
+    card.className = "card " + quadrantKeyForTask + (task.done ? " done" : "");
+
+    var row = document.createElement("div");
+    row.className = "card-row";
+
+    var checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!task.done;
+    checkbox.addEventListener("change", function () {
+      persistUpdate(Object.assign({}, task, { done: checkbox.checked }));
+    });
+
+    var title = document.createElement("div");
+    title.className = "card-title";
+    title.textContent = task.title;
+
+    var actions = document.createElement("div");
+    actions.className = "card-actions";
+    actions.appendChild(makeIconBtn("+", "Add sub-task", function () { openTaskModal(null, task.id); }));
+    actions.appendChild(makeIconBtn("✎", "Edit", function () { openTaskModal(task, task.parentId); }));
+    actions.appendChild(makeIconBtn("✕", "Delete", function () { confirmDelete(task); }));
+
+    row.appendChild(checkbox);
+    row.appendChild(title);
+    row.appendChild(actions);
+    card.appendChild(row);
+
+    var meta = document.createElement("div");
+    meta.className = "card-meta";
+    if (task.targetDate) {
+      var dateBadge = document.createElement("span");
+      dateBadge.className = "badge" + (isOverdue(task) ? " overdue" : "");
+      dateBadge.textContent = (isOverdue(task) ? "Overdue: " : "Due: ") + task.targetDate;
+      meta.appendChild(dateBadge);
+    }
+    var tagBadge = document.createElement("span");
+    tagBadge.className = "badge";
+    tagBadge.textContent = quadrantLabel(quadrantKeyForTask);
+    meta.appendChild(tagBadge);
+    if (subtasksOf(task.id).length) {
+      var subBadge = document.createElement("span");
+      subBadge.className = "badge";
+      subBadge.textContent = subtasksOf(task.id).length + " sub-task(s)";
+      meta.appendChild(subBadge);
+    }
+    card.appendChild(meta);
+
+    if (subs.length) {
+      var subsContainer = document.createElement("div");
+      subsContainer.className = "subtasks";
+      subs.forEach(function (sub) {
+        subsContainer.appendChild(renderCard(sub, [], quadrantKey(sub.urgent, sub.important)));
+      });
+      card.appendChild(subsContainer);
+    }
+
+    return card;
+  }
+
+  function makeIconBtn(symbol, title, onClick) {
+    var btn = document.createElement("button");
+    btn.className = "btn secondary icon";
+    btn.textContent = symbol;
+    btn.title = title;
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function confirmDelete(task) {
+    var subCount = subtasksOf(task.id).length;
+    var msg = subCount
+      ? 'Delete "' + task.title + '" and its ' + subCount + ' sub-task(s)?'
+      : 'Delete "' + task.title + '"?';
+    if (!confirm(msg)) return;
+    persistDelete(task.id);
+  }
+
+  // ---------- Modal: create/edit task ----------
+
+  function openTaskModal(task, parentId) {
+    state.editing = {
+      id: task ? task.id : "",
+      parentId: parentId || "",
+      urgent: task ? task.urgent : false,
+      important: task ? task.important : false
+    };
+    document.getElementById("taskModalTitle").textContent = task ? "Edit Task" : (parentId ? "New Sub-task" : "New Task");
+    document.getElementById("taskId").value = task ? task.id : "";
+    document.getElementById("taskParentId").value = parentId || "";
+    document.getElementById("taskTitle").value = task ? task.title : "";
+    document.getElementById("taskDate").value = task ? task.targetDate || "" : "";
+    document.getElementById("taskDone").checked = task ? !!task.done : false;
+    updateToggleUI();
+    document.getElementById("taskModalOverlay").classList.add("open");
+    document.getElementById("taskTitle").focus();
+  }
+
+  function closeTaskModal() {
+    document.getElementById("taskModalOverlay").classList.remove("open");
+  }
+
+  function updateToggleUI() {
+    var urgentBtn = document.getElementById("urgentToggle");
+    var importantBtn = document.getElementById("importantToggle");
+    urgentBtn.classList.toggle("active-urgent", state.editing.urgent);
+    importantBtn.classList.toggle("active-important", state.editing.important);
+    var key = quadrantKey(state.editing.urgent, state.editing.important);
+    var preview = document.getElementById("quadrantPreview");
+    preview.className = "quadrant-preview " + key;
+    preview.textContent = quadrantLabel(key);
+  }
+
+  function saveTaskFromModal() {
+    var title = document.getElementById("taskTitle").value.trim();
+    if (!title) {
+      showToast("Please enter a title");
+      return;
+    }
+    var id = document.getElementById("taskId").value;
+    var parentId = document.getElementById("taskParentId").value;
+    var payload = {
+      id: id,
+      parentId: parentId,
+      title: title,
+      urgent: state.editing.urgent,
+      important: state.editing.important,
+      targetDate: document.getElementById("taskDate").value,
+      done: document.getElementById("taskDone").checked
+    };
+    closeTaskModal();
+    if (id) {
+      persistUpdate(payload);
+    } else {
+      persistCreate(payload);
+    }
+  }
+
+  // ---------- Persistence (optimistic local update + backend sync) ----------
+
+  function persistCreate(task) {
+    var localId = uid();
+    var local = Object.assign({}, task, { id: localId });
+    state.tasks.push(local);
+    render();
+    if (!state.apiUrl) { showToast("Saved locally only — connect a Google Sheet in Settings to sync."); return; }
+    setSyncStatus("Saving...");
+    apiCreate(task).then(function (res) {
+      if (res.error) throw new Error(res.error);
+      var idx = state.tasks.findIndex(function (t) { return t.id === localId; });
+      if (idx !== -1) state.tasks[idx] = res.task;
+      render();
+      setSyncStatus("Synced.");
+    }).catch(function (err) {
+      setSyncStatus("Sync failed: " + err.message);
+      showToast("Could not save to Google Sheet: " + err.message);
+    });
+  }
+
+  function persistUpdate(task) {
+    var idx = state.tasks.findIndex(function (t) { return t.id === task.id; });
+    if (idx !== -1) state.tasks[idx] = task;
+    render();
+    if (!state.apiUrl) return;
+    setSyncStatus("Saving...");
+    apiUpdate(task).then(function (res) {
+      if (res.error) throw new Error(res.error);
+      var i = state.tasks.findIndex(function (t) { return t.id === task.id; });
+      if (i !== -1) state.tasks[i] = res.task;
+      render();
+      setSyncStatus("Synced.");
+    }).catch(function (err) {
+      setSyncStatus("Sync failed: " + err.message);
+      showToast("Could not save changes: " + err.message);
+    });
+  }
+
+  function persistDelete(id) {
+    var idsToRemove = [id];
+    var changed = true;
+    while (changed) {
+      changed = false;
+      state.tasks.forEach(function (t) {
+        if (t.parentId && idsToRemove.indexOf(t.parentId) !== -1 && idsToRemove.indexOf(t.id) === -1) {
+          idsToRemove.push(t.id);
+          changed = true;
+        }
+      });
+    }
+    state.tasks = state.tasks.filter(function (t) { return idsToRemove.indexOf(t.id) === -1; });
+    render();
+    if (!state.apiUrl) return;
+    apiDelete(id).then(function (res) {
+      if (res.error) throw new Error(res.error);
+      setSyncStatus("Synced.");
+    }).catch(function (err) {
+      showToast("Could not delete on server: " + err.message);
+    });
+  }
+
+  // ---------- Settings ----------
+
+  function openSettingsModal() {
+    document.getElementById("apiUrlInput").value = state.apiUrl;
+    document.getElementById("settingsModalOverlay").classList.add("open");
+  }
+  function closeSettingsModal() {
+    document.getElementById("settingsModalOverlay").classList.remove("open");
+  }
+  function saveSettings() {
+    var url = document.getElementById("apiUrlInput").value.trim();
+    state.apiUrl = url;
+    localStorage.setItem(LS_API_URL_KEY, url);
+    closeSettingsModal();
+    updateSetupBanner();
+    loadFromServer();
+  }
+  function updateSetupBanner() {
+    document.getElementById("setupBanner").style.display = state.apiUrl ? "none" : "block";
+  }
+
+  // ---------- Load ----------
+
+  function loadFromServer() {
+    if (!state.apiUrl) { render(); return; }
+    setSyncStatus("Loading...");
+    apiList().then(function (data) {
+      state.tasks = data.tasks || [];
+      render();
+      setSyncStatus("Synced " + new Date().toLocaleTimeString() + ".");
+    }).catch(function (err) {
+      setSyncStatus("Load failed: " + err.message);
+      showToast("Could not load from Google Sheet: " + err.message);
+    });
+  }
+
+  // ---------- Wire up events ----------
+
+  document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
+  document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
+  document.getElementById("saveSettingsBtn").addEventListener("click", saveSettings);
+
+  document.getElementById("newTaskBtn").addEventListener("click", function () { openTaskModal(null, ""); });
+  document.getElementById("cancelTaskBtn").addEventListener("click", closeTaskModal);
+  document.getElementById("saveTaskBtn").addEventListener("click", saveTaskFromModal);
+  document.getElementById("refreshBtn").addEventListener("click", loadFromServer);
+
+  document.getElementById("urgentToggle").addEventListener("click", function () {
+    state.editing.urgent = !state.editing.urgent;
+    updateToggleUI();
+  });
+  document.getElementById("importantToggle").addEventListener("click", function () {
+    state.editing.important = !state.editing.important;
+    updateToggleUI();
+  });
+
+  ["searchInput", "urgencyFilter", "importanceFilter", "showCompleted"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", render);
+    document.getElementById(id).addEventListener("change", render);
+  });
+
+  [document.getElementById("taskModalOverlay"), document.getElementById("settingsModalOverlay")].forEach(function (overlay) {
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay) overlay.classList.remove("open");
+    });
+  });
+
+  // ---------- Init ----------
+
+  updateSetupBanner();
+  loadFromServer();
+})();
+</script>
+</body>
+</html>
