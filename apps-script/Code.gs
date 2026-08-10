@@ -15,15 +15,21 @@
  * ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt | Priority
  */
 
+// IMPORTANT: if you're updating this file in an existing standalone deployment,
+// keep your real Sheet ID here — don't overwrite it with an empty string when pasting an update.
 var SHEET_ID = ""; // leave blank for a bound script; set for a standalone script
 var SHEET_NAME = "Tasks";
 
 function doGet(e) {
-  var action = (e.parameter && e.parameter.action) || "list";
-  if (action === "list") {
-    return jsonResponse({ tasks: getAllTasks() });
+  try {
+    var action = (e.parameter && e.parameter.action) || "list";
+    if (action === "list") {
+      return jsonResponse({ tasks: getAllTasks() });
+    }
+    return jsonResponse({ error: "Unknown action: " + action });
+  } catch (err) {
+    return jsonResponse({ error: err.message });
   }
-  return jsonResponse({ error: "Unknown action: " + action });
 }
 
 function doPost(e) {
