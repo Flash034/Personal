@@ -1,14 +1,21 @@
 /**
  * Eisenhower Matrix Tracker — Google Apps Script backend.
  *
- * Setup: paste this whole file into the Apps Script editor bound to your
- * Google Sheet (Extensions > Apps Script), then deploy as a Web App.
+ * Setup: paste this whole file into an Apps Script project, then deploy as
+ * a Web App. Works two ways:
+ *  - Bound script (created via the Sheet's Extensions > Apps Script menu):
+ *    leave SHEET_ID blank, it uses the sheet the script lives in.
+ *  - Standalone script (created directly at script.google.com, e.g. from a
+ *    phone browser where the Sheets app doesn't expose Extensions): set
+ *    SHEET_ID to the target spreadsheet's ID (the long string in its URL
+ *    between /d/ and /edit).
  * See SETUP.md in the repo root for full step-by-step instructions.
  *
  * Expects a sheet named "Tasks" with header row:
  * ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt
  */
 
+var SHEET_ID = ""; // leave blank for a bound script; set for a standalone script
 var SHEET_NAME = "Tasks";
 
 function doGet(e) {
@@ -49,7 +56,8 @@ function doPost(e) {
 }
 
 function getSheet() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  var spreadsheet = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) throw new Error('Sheet "' + SHEET_NAME + '" not found');
   return sheet;
 }

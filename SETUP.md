@@ -22,9 +22,27 @@ GitHub Pages for this repo. Takes about 5–10 minutes.
 
 ## 2. Add the Apps Script backend
 
+Use a **personal Google account**, not a work/Google Workspace account —
+many organizations block public ("Anyone") sharing of Apps Script web apps,
+which this needs. If "Anyone" isn't offered as an access option when you
+reach step 7 below, that's exactly this restriction; switch accounts.
+
+There are two ways to create the script, depending on whether you're on a
+desktop browser or a phone:
+
+**Option A — desktop browser (bound script)**
 1. In the sheet, go to **Extensions > Apps Script**.
 2. Delete anything in the default `Code.gs` file that opens.
-3. Copy the entire contents of [`apps-script/Code.gs`](apps-script/Code.gs) from this repo and paste it in.
+3. Copy the entire contents of [`apps-script/Code.gs`](apps-script/Code.gs) from this repo and paste it in. Leave `SHEET_ID` blank — a bound script already knows which sheet it belongs to.
+
+**Option B — phone browser (standalone script)**
+The Google Sheets *mobile app* doesn't expose the Extensions menu, so instead:
+1. Get your sheet's ID from its URL — the long string between `/d/` and `/edit`, e.g. `https://docs.google.com/spreadsheets/d/`**`1AbCdEf...`**`/edit`.
+2. In your phone's browser (not the Sheets app), go to **script.google.com** and tap **+ New project**.
+3. Delete the placeholder code, paste in [`apps-script/Code.gs`](apps-script/Code.gs), and set `SHEET_ID = "1AbCdEf..."` (your ID from step 1) near the top of the file.
+
+Then, for either option:
+
 4. Click the disk icon (or Ctrl/Cmd+S) to save. Give the project any name.
 5. Click **Deploy > New deployment**.
 6. Click the gear icon next to "Select type" and choose **Web app**.
@@ -37,7 +55,9 @@ GitHub Pages for this repo. Takes about 5–10 minutes.
    on your own sheet.
 10. Copy the **Web app URL** shown (looks like
     `https://script.google.com/macros/s/AKfycb.../exec`). You'll paste this
-    into the tracker's Settings in step 4 below.
+    into the tracker's Settings in step 4 below. Test it by opening
+    `<that URL>?action=list` in a browser tab — it should show `{"tasks":[]}`
+    with no login prompt.
 
 > If you ever edit `Code.gs` again, you must create a **new deployment**
 > (or use "Manage deployments" > edit > new version) for changes to take effect.
