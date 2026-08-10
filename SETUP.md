@@ -12,13 +12,17 @@ GitHub Pages for this repo. Takes about 5–10 minutes.
 1. Go to [sheets.google.com](https://sheets.google.com) and create a new blank spreadsheet.
    Name it whatever you like, e.g. "Eisenhower Tracker Data".
 2. Rename the first tab (bottom-left) from `Sheet1` to **`Tasks`** (exact spelling matters).
-3. In row 1, add these column headers, one per cell, A1 through I1:
+3. In row 1, add these column headers, one per cell, A1 through J1:
 
-   | A | B | C | D | E | F | G | H | I |
-   |---|---|---|---|---|---|---|---|---|
-   | ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt |
+   | A | B | C | D | E | F | G | H | I | J |
+   |---|---|---|---|---|---|---|---|---|---|
+   | ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt | Priority |
 
    You don't need to fill in any data rows — the app will create them.
+
+   **Already have a sheet from before Priority was added?** Just add a
+   `Priority` header in the next empty column (J1) — no need to touch
+   existing rows, they'll show as having no priority until edited.
 
 ## 2. Add the Apps Script backend
 

@@ -6,21 +6,35 @@
 <title>Eisenhower Matrix Tracker</title>
 <style>
   :root {
-    --bg: #f4f5f7;
-    --surface: #ffffff;
-    --text: #1f2430;
-    --text-muted: #6b7280;
-    --border: #e2e5eb;
-    --accent: #4338ca;
+    color-scheme: dark;
 
-    --q-do-first: #e53935;
-    --q-do-first-bg: #fdecea;
-    --q-schedule: #1e88e5;
-    --q-schedule-bg: #e8f2fd;
-    --q-delegate: #f9a825;
-    --q-delegate-bg: #fff6e0;
-    --q-eliminate: #6b7280;
-    --q-eliminate-bg: #eceef1;
+    --bg: #14161b;
+    --surface: #1e2129;
+    --surface-raised: #262a34;
+    --text: #e6e8ee;
+    --text-muted: #9aa1b0;
+    --border: #2c303a;
+    --accent: #6366f1;
+
+    --q-do-first: #ef5350;
+    --q-do-first-bg: rgba(239, 83, 80, 0.14);
+    --q-schedule: #42a5f5;
+    --q-schedule-bg: rgba(66, 165, 245, 0.14);
+    --q-delegate: #ffb300;
+    --q-delegate-bg: rgba(255, 179, 0, 0.14);
+    --q-eliminate: #9aa1b0;
+    --q-eliminate-bg: rgba(154, 161, 176, 0.12);
+
+    --p0: #ff5252;
+    --p0-bg: rgba(255, 82, 82, 0.16);
+    --p1: #ffca28;
+    --p1-bg: rgba(255, 202, 40, 0.16);
+    --p2: #4dd0e1;
+    --p2-bg: rgba(77, 208, 225, 0.16);
+
+    --overdue: #ff8a80;
+    --overdue-bg: rgba(255, 82, 82, 0.14);
+    --overdue-border: rgba(255, 82, 82, 0.4);
   }
 
   * { box-sizing: border-box; }
@@ -70,6 +84,8 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
   }
   .toolbar select {
     padding: 8px 10px;
@@ -77,6 +93,7 @@
     border-radius: 8px;
     font-size: 14px;
     background: var(--surface);
+    color: var(--text);
   }
   .toolbar label.checkbox {
     display: flex;
@@ -229,7 +246,10 @@
     color: var(--text-muted);
     border: 1px solid var(--border);
   }
-  .badge.overdue { color: #c62828; border-color: #f0b8b8; background: #fdecea; }
+  .badge.overdue { color: var(--overdue); border-color: var(--overdue-border); background: var(--overdue-bg); }
+  .badge.p0 { color: var(--p0); border-color: var(--p0); background: var(--p0-bg); }
+  .badge.p1 { color: var(--p1); border-color: var(--p1); background: var(--p1-bg); }
+  .badge.p2 { color: var(--p2); border-color: var(--p2); background: var(--p2-bg); }
 
   .card-actions {
     display: flex;
@@ -305,6 +325,8 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 14px;
+    background: var(--bg);
+    color: var(--text);
   }
   .toggle-row {
     display: flex;
@@ -317,12 +339,16 @@
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--bg);
+    color: var(--text);
     cursor: pointer;
     font-size: 13px;
     user-select: none;
   }
   .toggle-btn.active-urgent { background: var(--q-do-first); color: white; border-color: var(--q-do-first); }
   .toggle-btn.active-important { background: var(--q-schedule); color: white; border-color: var(--q-schedule); }
+  .toggle-btn.active-p0 { background: var(--p0); color: #1a1c23; border-color: var(--p0); }
+  .toggle-btn.active-p1 { background: var(--p1); color: #1a1c23; border-color: var(--p1); }
+  .toggle-btn.active-p2 { background: var(--p2); color: #1a1c23; border-color: var(--p2); }
 
   .quadrant-preview {
     margin-top: 4px;
@@ -378,6 +404,17 @@
       <option value="all">Importance: All</option>
       <option value="important">Important only</option>
       <option value="notImportant">Not Important only</option>
+    </select>
+    <select id="priorityFilter">
+      <option value="all">Priority: All</option>
+      <option value="P0">P0 only</option>
+      <option value="P1">P1 only</option>
+      <option value="P2">P2 only</option>
+    </select>
+    <select id="sortBySelect">
+      <option value="none">Sort: Default</option>
+      <option value="date">Sort: Target Date</option>
+      <option value="priority">Sort: Priority</option>
     </select>
     <label class="checkbox"><input type="checkbox" id="showCompleted" /> Show completed</label>
     <button class="btn" id="newTaskBtn">+ New Task</button>
@@ -454,6 +491,14 @@
       <div class="quadrant-preview" id="quadrantPreview">Eliminate</div>
     </div>
     <div class="field">
+      <label>Priority</label>
+      <div class="toggle-row">
+        <div class="toggle-btn" id="p0Toggle" data-priority="P0">P0</div>
+        <div class="toggle-btn" id="p1Toggle" data-priority="P1">P1</div>
+        <div class="toggle-btn" id="p2Toggle" data-priority="P2">P2</div>
+      </div>
+    </div>
+    <div class="field">
       <label>Target Date</label>
       <input type="date" id="taskDate" />
     </div>
@@ -492,7 +537,7 @@
   var state = {
     tasks: [],
     apiUrl: localStorage.getItem(LS_API_URL_KEY) || "",
-    editing: { id: "", parentId: "", urgent: false, important: false }
+    editing: { id: "", parentId: "", urgent: false, important: false, priority: "P2" }
   };
 
   // ---------- API ----------
@@ -532,6 +577,33 @@
     return { "q-do-first": "Do First", "q-schedule": "Schedule", "q-delegate": "Delegate", "q-eliminate": "Eliminate" }[key];
   }
 
+  function priorityRank(p) {
+    var ranks = { P0: 0, P1: 1, P2: 2 };
+    return ranks[p] !== undefined ? ranks[p] : 3;
+  }
+
+  function compareByDate(a, b) {
+    var ad = a.targetDate, bd = b.targetDate;
+    if (!ad && !bd) return 0;
+    if (!ad) return 1;
+    if (!bd) return -1;
+    return ad < bd ? -1 : ad > bd ? 1 : 0;
+  }
+
+  function compareByPriority(a, b) {
+    return priorityRank(a.priority) - priorityRank(b.priority);
+  }
+
+  function sortEntries(entries, sortBy) {
+    if (sortBy === "date") entries.sort(function (a, b) { return compareByDate(a.task, b.task); });
+    if (sortBy === "priority") entries.sort(function (a, b) { return compareByPriority(a.task, b.task); });
+    entries.forEach(function (entry) {
+      if (sortBy === "date") entry.subs.sort(compareByDate);
+      if (sortBy === "priority") entry.subs.sort(compareByPriority);
+    });
+    return entries;
+  }
+
   function showToast(msg) {
     var el = document.getElementById("toast");
     el.textContent = msg;
@@ -556,6 +628,7 @@
     var search = document.getElementById("searchInput").value.trim().toLowerCase();
     var urgencyFilter = document.getElementById("urgencyFilter").value;
     var importanceFilter = document.getElementById("importanceFilter").value;
+    var priorityFilter = document.getElementById("priorityFilter").value;
     var showCompleted = document.getElementById("showCompleted").checked;
 
     if (!showCompleted && task.done) return false;
@@ -563,6 +636,7 @@
     if (urgencyFilter === "notUrgent" && task.urgent) return false;
     if (importanceFilter === "important" && !task.important) return false;
     if (importanceFilter === "notImportant" && task.important) return false;
+    if (priorityFilter !== "all" && task.priority !== priorityFilter) return false;
     if (search && task.title.toLowerCase().indexOf(search) === -1) return false;
     return true;
   }
@@ -579,6 +653,7 @@
 
   function render() {
     var quadrants = { "q-do-first": [], "q-schedule": [], "q-delegate": [], "q-eliminate": [] };
+    var sortBy = document.getElementById("sortBySelect").value;
 
     topLevelTasks().forEach(function (task) {
       var subs = subtasksOf(task.id);
@@ -606,7 +681,7 @@
         list.appendChild(hint);
         return;
       }
-      quadrants[key].forEach(function (entry) {
+      sortEntries(quadrants[key], sortBy).forEach(function (entry) {
         list.appendChild(renderCard(entry.task, entry.subs, key));
       });
     });
@@ -653,6 +728,12 @@
     tagBadge.className = "badge";
     tagBadge.textContent = quadrantLabel(quadrantKeyForTask);
     meta.appendChild(tagBadge);
+    if (task.priority) {
+      var priorityBadge = document.createElement("span");
+      priorityBadge.className = "badge " + task.priority.toLowerCase();
+      priorityBadge.textContent = task.priority;
+      meta.appendChild(priorityBadge);
+    }
     if (subtasksOf(task.id).length) {
       var subBadge = document.createElement("span");
       subBadge.className = "badge";
@@ -698,7 +779,8 @@
       id: task ? task.id : "",
       parentId: parentId || "",
       urgent: task ? task.urgent : false,
-      important: task ? task.important : false
+      important: task ? task.important : false,
+      priority: task ? (task.priority || "P2") : "P2"
     };
     document.getElementById("taskModalTitle").textContent = task ? "Edit Task" : (parentId ? "New Sub-task" : "New Task");
     document.getElementById("taskId").value = task ? task.id : "";
@@ -724,6 +806,11 @@
     var preview = document.getElementById("quadrantPreview");
     preview.className = "quadrant-preview " + key;
     preview.textContent = quadrantLabel(key);
+
+    ["P0", "P1", "P2"].forEach(function (p) {
+      var btn = document.getElementById(p.toLowerCase() + "Toggle");
+      btn.classList.toggle("active-" + p.toLowerCase(), state.editing.priority === p);
+    });
   }
 
   function saveTaskFromModal() {
@@ -740,6 +827,7 @@
       title: title,
       urgent: state.editing.urgent,
       important: state.editing.important,
+      priority: state.editing.priority,
       targetDate: document.getElementById("taskDate").value,
       done: document.getElementById("taskDone").checked
     };
@@ -869,7 +957,14 @@
     updateToggleUI();
   });
 
-  ["searchInput", "urgencyFilter", "importanceFilter", "showCompleted"].forEach(function (id) {
+  ["p0Toggle", "p1Toggle", "p2Toggle"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () {
+      state.editing.priority = document.getElementById(id).getAttribute("data-priority");
+      updateToggleUI();
+    });
+  });
+
+  ["searchInput", "urgencyFilter", "importanceFilter", "priorityFilter", "sortBySelect", "showCompleted"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", render);
     document.getElementById(id).addEventListener("change", render);
   });

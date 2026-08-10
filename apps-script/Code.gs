@@ -12,7 +12,7 @@
  * See SETUP.md in the repo root for full step-by-step instructions.
  *
  * Expects a sheet named "Tasks" with header row:
- * ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt
+ * ID | ParentID | Title | Urgent | Important | TargetDate | Done | CreatedAt | UpdatedAt | Priority
  */
 
 var SHEET_ID = ""; // leave blank for a bound script; set for a standalone script
@@ -79,7 +79,8 @@ function rowToTask(r) {
     targetDate: formatDate(r[5]),
     done: r[6] === true,
     createdAt: r[7],
-    updatedAt: r[8]
+    updatedAt: r[8],
+    priority: r[9] || ""
   };
 }
 
@@ -112,7 +113,8 @@ function createTask(task) {
     task.targetDate || "",
     !!task.done,
     now,
-    now
+    now,
+    task.priority || ""
   ]);
   return {
     id: id,
@@ -123,7 +125,8 @@ function createTask(task) {
     targetDate: task.targetDate || "",
     done: !!task.done,
     createdAt: now,
-    updatedAt: now
+    updatedAt: now,
+    priority: task.priority || ""
   };
 }
 
@@ -133,16 +136,17 @@ function updateTask(task) {
   if (row === -1) throw new Error("Task not found: " + task.id);
   var createdAt = sheet.getRange(row, 8).getValue();
   var now = new Date().toISOString();
-  sheet.getRange(row, 3, 1, 7).setValues([[
+  sheet.getRange(row, 3, 1, 8).setValues([[
     task.title,
     !!task.urgent,
     !!task.important,
     task.targetDate || "",
     !!task.done,
     createdAt,
-    now
+    now,
+    task.priority || ""
   ]]);
-  return rowToTask(sheet.getRange(row, 1, 1, 9).getValues()[0]);
+  return rowToTask(sheet.getRange(row, 1, 1, 10).getValues()[0]);
 }
 
 function deleteTaskCascade(id) {
